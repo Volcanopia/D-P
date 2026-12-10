@@ -65,7 +65,7 @@ const extensionNames = {
     S2: "Découvertes magiques",
     S3: "L'Éveil d'Emral",
     S4: "Déluge des marées",
-    // S5: "???",
+    S5: "Terres brûlées",
     // S6: "???",
     // S7: "???",
     // MS1: "???",

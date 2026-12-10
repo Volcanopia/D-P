@@ -192,6 +192,15 @@ div.quantity-controls .S4button {
     background-color: #236eb1;
 }
 
+div.cards-grid .S5 {
+    background-color: #f77e5c;
+    border: 1.5px solid #920000;
+}
+
+div.quantity-controls .S5button {
+    background-color: #670000;
+}
+
 .extension-section {
     margin-bottom: 40px;
 }
