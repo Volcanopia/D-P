@@ -7,25 +7,8 @@ let sharedCards = null;
 const readOnly = !!shareCode;
 let displayGold = false;
 
-// Fonction debug
 function debug(value) {
-
-    const div = document.getElementById("debug");
-
-    if (!div) return;
-
-    try {
-
-        div.innerHTML += `<pre>${typeof value === "object"
-            ? JSON.stringify(value, null, 2)
-            : value
-            }</pre>`;
-
-    } catch {
-
-        div.innerHTML += `<pre>${String(value)}</pre>`;
-
-    }
+    document.querySelectorAll(".message").forEach(el => el.textContent = value);
 }
 
 // Id utilisateur
@@ -36,7 +19,7 @@ function generateCode(length = 6) {
     const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     let code = "";
     for (let i = 0; i < length; i++) {
-        code += chars[Math.floor(Math.random() * chars.length)];
+        code += chars[crypto.getRandomValues(new Uint32Array(1))[0] % chars.length];
     }
     return code;
 }
@@ -106,58 +89,6 @@ async function loadSharedCollection(jsonCards) {
     return true;
 }
 
-async function loadCards() {
-    const response = await fetch("cards.json");
-    const jsonCards = await response.json();
-
-    const saved = localStorage.getItem("collection");
-
-    if (saved) {
-
-        const savedCards = JSON.parse(saved);
-
-        // Recherche rapide des cartes existantes
-        const existing = new Set(
-            savedCards.map(c => `${c.extension}-${c.numero}`)
-        );
-
-        let modified = false;
-
-        jsonCards.forEach(card => {
-
-            const key = `${card.extension}-${card.numero}`;
-
-            if (!existing.has(key)) {
-                savedCards.push({
-                    ...card,
-                    quantite: 0,
-                    gold: 0,
-                    foil: false
-                });
-
-                modified = true;
-            }
-        });
-
-        if (modified) {
-            localStorage.setItem(
-                "collection",
-                JSON.stringify(savedCards)
-            );
-        }
-
-        cards = savedCards;
-
-    } else {
-
-        cards = jsonCards;
-
-    }
-
-    loadExtensions();
-    renderStats();
-    renderCards();
-}
 function loadExtensions() {
 
     filter.innerHTML = "";
@@ -195,7 +126,7 @@ function generateRecoveryCode() {
         if (i > 0 && i % 4 === 0)
             code += "-";
 
-        code += chars[Math.floor(Math.random() * chars.length)];
+        code += chars[crypto.getRandomValues(new Uint32Array(1))[0] % chars.length];
     }
 
     return code;
@@ -203,6 +134,36 @@ function generateRecoveryCode() {
 
 function getQuantity(card) {
     return displayGold ? card.gold : card.quantite;
+}
+
+const normalize = s => s.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+
+function matches(card) {
+    const status = document.getElementById("statusFilter").value;
+    const search = normalize(document.getElementById("search").value.trim());
+    const n = getQuantity(card);
+    if (status === "owned" && n === 0) return false;
+    if (status === "missing" && n > 0) return false;
+    if (status === "double" && n < 2) return false;
+    return !search || normalize(card.nom).includes(search) || card.numero.includes(search);
+}
+
+async function copyList(doubles) {
+    const source = getActiveCards();
+    const lines = [...new Set(source.map(c => c.extension))].sort().map(ext => {
+        const items = source
+            .filter(c => c.extension === ext && (doubles ? getQuantity(c) > 1 : getQuantity(c) === 0))
+            .map(c => doubles ? `${c.numero} (x${getQuantity(c) - 1})` : c.numero);
+        return items.length ? `${ext} - ${extensionNames[ext] ?? ""} : ${items.join(", ")}` : "";
+    }).filter(Boolean);
+    if (!lines.length) return debug("Rien à copier.");
+    if (displayGold) lines.unshift("Cartes dorées");
+    try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        debug("Liste copiée !");
+    } catch {
+        debug("Copie impossible.");
+    }
 }
 
 function renderCards() {
@@ -232,6 +193,9 @@ function renderCards() {
         const total =
             extensionCards.length;
 
+        const visibleCards = extensionCards.filter(matches);
+        if (!visibleCards.length) return;
+
         const section = document.createElement("section");
         section.className = "extension-section";
 
@@ -257,7 +221,7 @@ function renderCards() {
         const grid =
             section.querySelector(".cards-grid");
 
-        extensionCards.forEach(card => {
+        visibleCards.forEach(card => {
 
             const cardElement =
                 document.createElement("div");
@@ -273,7 +237,7 @@ function renderCards() {
                 ★
             </div>`}
 
-                <img src="${card.image}" alt="${card.nom}">
+                <img src="${card.image}" alt="${card.nom}" title="${card.nom}" loading="lazy" width="600" height="960">
 
                 <div class="card-info">
 
@@ -405,7 +369,7 @@ function loadLocalData(jsonCards) {
     const savedCards = JSON.parse(saved);
 
     const map = Object.fromEntries(
-        savedCards.map(c => [`${c.extension}-${c.numero}`, c])
+        [...savedCards].reverse().map(c => [`${c.extension}-${c.numero}`, c])
     );
 
     let modified = false;
@@ -459,11 +423,16 @@ async function publishCollection() {
     const payload = Object.values(cards);
     //debug(payload);
     // 1. Vérifier si déjà existant
-    const { data: existing } = await supabase
+    const { data: existing, error: readError } = await supabase
         .from("collections")
         .select("*")
         .eq("owner_id", owner_id)
         .maybeSingle();
+
+    if (readError) {
+        debug(readError.message);
+        return;
+    }
 
     let share_code;
     let recovery_code;
@@ -506,7 +475,7 @@ async function publishCollection() {
         }
     }
 
-    const link = `${location.origin}/D-P/?collection=${share_code}`;
+    const link = `${location.origin}${location.pathname}?collection=${share_code}`;
 
     const box = document.getElementById("shareBox");
     const input = document.getElementById("shareLink");
@@ -517,7 +486,6 @@ async function publishCollection() {
     box.style.display = "block";
 
     debug("Collection publiée");
-    debug(link);
 }
 
 // Récupération de la collection
@@ -561,7 +529,13 @@ async function restoreCollection() {
 
     cards = jsonCards; // base toujours disponible
 
-    if (await loadSharedCollection(jsonCards)) {
+    if (readOnly) {
+        // Ne jamais afficher sa propre collection à la place d'un lien invalide
+        const found = await loadSharedCollection(jsonCards).catch(() => false);
+        if (!found) {
+            container.textContent = "Collection partagée introuvable ou inaccessible.";
+            return;
+        }
         renderStats();
         renderCards();
         return;
@@ -665,4 +639,16 @@ window.addEventListener("DOMContentLoaded", () => {
         }
     });
 
+});
+document.getElementById("search").addEventListener("input", renderCards);
+document.getElementById("statusFilter").addEventListener("change", renderCards);
+document.getElementById("copyMissing").addEventListener("click", () => copyList(false));
+document.getElementById("copyDoubles").addEventListener("click", () => copyList(true));
+const zoom = document.getElementById("zoom");
+zoom.addEventListener("click", () => zoom.close());
+container.addEventListener("click", event => {
+    if (!event.target.matches(".card img")) return;
+    zoom.firstElementChild.src = event.target.src;
+    zoom.firstElementChild.alt = event.target.alt;
+    zoom.showModal();
 });

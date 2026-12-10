@@ -353,3 +353,9 @@ dialog::backdrop {
         grid-template-columns: repeat(10, 1fr);
     }
 }
+.card img { display: block; height: auto; cursor: zoom-in; }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 20px; }
+.toolbar input, .toolbar select, .toolbar button { padding: 8px 14px; border-radius: 2em; border: 2px solid #747474; }
+body.dark-mode .toolbar input { background: #2c2c2c; color: white; }
+#zoom { padding: 0; min-width: 0; background: transparent; }
+#zoom img { display: block; max-width: 90vw; max-height: 90vh; cursor: zoom-out; }

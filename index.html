@@ -38,6 +38,7 @@
                 <button id="copyRecoveryCode">Copier</button>
             </div>
             <hr />
+            <p class="message" role="status"></p>
             <button id="darkModeBtn">
                 🌙 Mode sombre
             </button>
@@ -56,6 +57,19 @@
             <option value="all">Toutes les extensions</option>
         </select>
     </header>
+    <div class="toolbar">
+        <input type="search" id="search" placeholder="Nom ou numéro…" aria-label="Rechercher">
+        <select id="statusFilter" aria-label="Statut">
+            <option value="all">Toutes les cartes</option>
+            <option value="owned">Possédées</option>
+            <option value="missing">Manquantes</option>
+            <option value="double">Doubles</option>
+        </select>
+        <button id="copyMissing">Copier les manquantes</button>
+        <button id="copyDoubles">Copier les doubles</button>
+        <span class="message" role="status"></span>
+    </div>
+    <dialog id="zoom"><img alt=""></dialog>
     <div id="statsContainer" class="stats-container"></div>
 
     <main>
