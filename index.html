@@ -10,65 +10,77 @@
 
 <body>
 
-    <header>
-        <h1>Ma Collection</h1>
-        <button id="toggleGoldBtn">★</button>
-        <button id="optionsBtn">⚙️</button>
+    <h1>Ma Collection</h1>
 
-        <dialog id="optionsDialog">
-            <h2>Options</h2>
-
-            <label for="recoveryCode">
-                Code de récupération
-            </label>
-
-            <input id="recoveryCode" type="text" placeholder="ABCD-EFGH-IJKL" autocomplete="off">
-            <button id="restoreBtn">
-                🔄 Restaurer ma collection
-            </button>
-            <hr />
-            <button id="publishBtn">Publier</button>
-            <div id="shareBox" style="display:none; margin-top:10px; width: 100%;">
-                <strong>Lien de partage :</strong><br>
-                <input id="shareLink" type="text" readonly style="width:100%;">
-                <button id="copyLinkBtn">Copier</button>
-                <hr>
-                <strong>Code de récupération :</strong><br>
-                <span id="recovery"></span>
-                <button id="copyRecoveryCode">Copier</button>
-            </div>
-            <hr />
-            <p class="message" role="status"></p>
-            <button id="darkModeBtn">
-                🌙 Mode sombre
-            </button>
-
-            <hr />
-            <button id="closeOptionsBtn">
-                ❌
-            </button>
-        </dialog>
-
-        <button id="backBtn" style="display:none;">
-            Retour à ma collection
-        </button>
-
-        <select id="extensionFilter">
+    <header class="topbar">
+        <button id="toggleGoldBtn" aria-label="Afficher les cartes dorées">★</button>
+        <select id="extensionFilter" aria-label="Extension">
             <option value="all">Toutes les extensions</option>
         </select>
+        <input type="search" id="search" placeholder="Rechercher…" aria-label="Rechercher">
+        <button id="optionsBtn" aria-label="Options">⚙️</button>
+        <button id="backBtn" style="display:none;">← Ma collection</button>
     </header>
-    <div class="toolbar">
-        <input type="search" id="search" placeholder="Nom ou numéro…" aria-label="Rechercher">
-        <select id="statusFilter" aria-label="Statut">
-            <option value="all">Toutes les cartes</option>
-            <option value="owned">Possédées</option>
-            <option value="missing">Manquantes</option>
-            <option value="double">Doubles</option>
-        </select>
-        <button id="copyMissing">Copier les manquantes</button>
-        <button id="copyDoubles">Copier les doubles</button>
-        <span class="message" role="status"></span>
-    </div>
+
+    <dialog id="optionsDialog" aria-labelledby="optionsTitle">
+        <div class="dlg-head">
+            <h2 id="optionsTitle">Options</h2>
+            <button id="closeOptionsBtn" aria-label="Fermer">✕</button>
+        </div>
+
+        <p class="message" role="status"></p>
+
+        <section class="opt">
+            <h3>Affichage</h3>
+            <label for="statusFilter">Cartes affichées</label>
+            <select id="statusFilter">
+                <option value="all">Toutes les cartes</option>
+                <option value="owned">Possédées</option>
+                <option value="missing">Manquantes</option>
+                <option value="double">Doubles</option>
+            </select>
+            <button id="darkModeBtn" class="opt-btn">🌙 Mode sombre</button>
+        </section>
+
+        <section class="opt">
+            <h3>Listes pour les échanges</h3>
+            <p class="hint">Copie la liste dans le presse-papiers (extension affichée en mode doré si activé).</p>
+            <div class="row">
+                <button id="copyMissing" class="opt-btn">📋 Manquantes</button>
+                <button id="copyDoubles" class="opt-btn">📋 Doubles</button>
+            </div>
+        </section>
+
+        <section class="opt own-only">
+            <h3>Partage</h3>
+            <p class="hint">Publie ta collection pour obtenir un lien à envoyer.</p>
+            <button id="publishBtn" class="opt-btn primary">🔗 Publier ma collection</button>
+
+            <div id="shareBox" style="display:none">
+                <label for="shareLink">Lien de partage</label>
+                <div class="row">
+                    <input id="shareLink" type="text" readonly>
+                    <button id="copyLinkBtn" class="opt-btn">Copier</button>
+                </div>
+                <label>Code de récupération</label>
+                <div class="row">
+                    <code id="recovery"></code>
+                    <button id="copyRecoveryCode" class="opt-btn">Copier</button>
+                </div>
+                <p class="hint warn">⚠️ Garde ce code : c'est le seul moyen de retrouver ta collection sur un autre appareil.</p>
+            </div>
+        </section>
+
+        <section class="opt own-only">
+            <h3>Restaurer</h3>
+            <label for="recoveryCode">Code de récupération</label>
+            <div class="row">
+                <input id="recoveryCode" type="text" placeholder="ABCD-EFGH-IJKL" autocomplete="off" autocapitalize="characters" spellcheck="false">
+                <button id="restoreBtn" class="opt-btn">🔄 Restaurer</button>
+            </div>
+        </section>
+    </dialog>
+
     <dialog id="zoom"><img alt=""></dialog>
     <div id="statsContainer" class="stats-container"></div>
 

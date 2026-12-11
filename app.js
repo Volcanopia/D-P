@@ -7,8 +7,11 @@ let sharedCards = null;
 const readOnly = !!shareCode;
 let displayGold = false;
 
+let messageTimer;
 function debug(value) {
     document.querySelectorAll(".message").forEach(el => el.textContent = value);
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => debug(""), 4000);
 }
 
 // Id utilisateur
@@ -68,6 +71,8 @@ async function loadSharedCollection(jsonCards) {
         console.error("Collection introuvable");
         return false;
     }
+
+    if (!confirm("Remplacer ta collection actuelle par celle de ce code ?")) return;
 
     const row = data[0];
 
@@ -247,7 +252,7 @@ function renderCards() {
 
                     <div class="quantity-controls">
 ${readOnly
-                    ? `<span class="quantity ${displayGold ? "gold" : ""}">Qté: ${displayGold ? card.gold : card.quantite}<span/>`
+                    ? `<span class="quantity ${displayGold ? "gold" : ""}">Qté: ${displayGold ? card.gold : card.quantite}</span>`
                     : `<button class="minus-btn ${card.extension}button"
     ${getQuantity(card) === 0 ? "disabled" : ""}
     onclick="changeQuantity('${card.numero}','${card.extension}', -1)">
@@ -499,7 +504,7 @@ async function restoreCollection() {
         .toUpperCase();
 
     if (!recoveryCode) {
-        alert("Veuillez saisir votre code de récupération.");
+        debug("Saisis ton code de récupération.");
         return;
     }
 
@@ -508,7 +513,7 @@ async function restoreCollection() {
     });
 
     if (error || !data || !data.length) {
-        alert("Code de récupération invalide.");
+        debug("Code de récupération invalide.");
         return;
     }
 
@@ -517,9 +522,8 @@ async function restoreCollection() {
     localStorage.setItem("userId", row.owner_id);
     localStorage.setItem("collection", JSON.stringify(row.cards));
 
-    alert("Collection restaurée avec succès.");
-
-    location.href = location.pathname;
+    debug("Collection restaurée, rechargement…");
+    setTimeout(() => location.href = location.pathname, 800);
 }
 
 (async () => {
@@ -575,6 +579,12 @@ window.addEventListener("DOMContentLoaded", () => {
         dialog.showModal();
     });
 
+    // Un clic sur le fond ferme la fenêtre
+    dialog.addEventListener("click", event => {
+        if (event.target === dialog) dialog.close();
+    });
+    document.body.classList.toggle("readonly", readOnly);
+
     document.getElementById("closeOptionsBtn").addEventListener("click", () => {
         dialog.close();
     });
@@ -615,7 +625,18 @@ window.addEventListener("DOMContentLoaded", () => {
         publishButton.style.display = "none";
         document.getElementsByTagName("h1")[0].textContent = `Collection partagée`;
     } else {
-        publishButton.addEventListener("click", publishCollection);
+        publishButton.addEventListener("click", async () => {
+            publishButton.disabled = true;
+            publishButton.textContent = "Publication…";
+            try {
+                await publishCollection();
+            } catch (e) {
+                debug("Erreur : " + e.message);
+            } finally {
+                publishButton.disabled = false;
+                publishButton.textContent = "🔗 Publier ma collection";
+            }
+        });
     }
 
     copyBtn.addEventListener("click", async () => {
@@ -633,7 +654,7 @@ window.addEventListener("DOMContentLoaded", () => {
 
         try {
             await navigator.clipboard.writeText(input.textContent);
-            debug("Lien copié !");
+            debug("Code copié !");
         } catch (e) {
             debug("Erreur copie : " + e.message);
         }
